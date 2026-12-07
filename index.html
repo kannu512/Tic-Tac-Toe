@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tic Tac Toe – Battle Arena</title>
+<style>
+:root{--BG:#0f0f1a;--CARD:#16162a;--ACC:#00d4ff;--RED:#ff4466;--GRN:#00ff99;--YLW:#ffaa00;--DIM:#555577;--MID:#7777aa;--TEXT:#fff;--BTN:#1e1e3a;--HOV:#2a2a50;--TOP:#0a0a14}
+*{box-sizing:border-box}
+body{margin:0;background:var(--BG);color:var(--TEXT);font-family:Consolas,"Courier New",monospace;min-height:100vh}
+button{font-family:inherit;cursor:pointer;border:0;background:var(--BTN);color:var(--MID);font-weight:bold;transition:background .15s,color .15s}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ACC);outline-offset:2px}
+input{font-family:inherit;font-size:15px;background:var(--BTN);color:var(--TEXT);border:0;padding:10px;width:100%}
+.top{background:var(--TOP);display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px}
+.top h1{font-size:16px;margin:0 auto 0 0}
+.tb{padding:6px 10px;font-size:12px}.tb:hover{color:var(--TEXT)}
+.center{display:flex;flex-direction:column;align-items:center;padding:28px 14px}
+.card{background:var(--CARD);padding:30px 36px;max-width:100%}
+.dim{color:var(--DIM)}.mid{color:var(--MID)}
+.lbl{font-weight:bold;font-size:13px;margin:0 0 6px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.opt{padding:10px 16px;font-size:13px}
+.opt.on{background:var(--ACC);color:var(--BG)}
+.big{padding:14px 30px;font-size:16px;background:var(--ACC);color:var(--BG)}.big:hover{background:var(--GRN)}
+.splash-grid{display:grid;grid-template-columns:repeat(3,48px);gap:4px;margin-bottom:10px}
+.splash-grid span{background:var(--BTN);text-align:center;font:bold 24px/48px Consolas,monospace}
+.title{font-size:clamp(30px,8vw,46px);margin:12px 0 4px;letter-spacing:.08em;text-align:center}
+.game{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:20px;padding:20px;max-width:1000px;margin:0 auto}
+@media(max-width:760px){.game{grid-template-columns:1fr}}
+#status{text-align:center;font-size:17px;font-weight:bold;margin-bottom:14px;min-height:26px}
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:380px;margin:0 auto}
+.cell{aspect-ratio:1;font-size:clamp(30px,9vw,52px);color:var(--TEXT);padding:0}
+.cell:hover:not(:disabled){background:var(--HOV)}
+.cell:disabled{cursor:default}
+.side{background:var(--CARD);padding:16px}
+.side h3{font-size:11px;color:var(--DIM);text-align:center;margin:14px 0 8px}
+.scores{display:flex;gap:6px}
+.sbox{flex:1;background:var(--BG);text-align:center;padding:8px 4px;font-size:10px;color:var(--DIM)}
+.sbox b{display:block;font-size:26px}
+#wr{display:flex;height:22px;background:var(--BTN)}
+.hrow{display:flex;justify-content:space-between;padding:3px 6px;font-size:12px}
+.hrow:nth-child(odd){background:var(--BG)}
+.stat{background:var(--CARD);padding:16px 20px;margin-bottom:8px}.stat b{font-size:30px;display:block}
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:900px;margin:0 auto;padding:20px}
+@media(max-width:700px){.dash{grid-template-columns:1fr}}
+.prow{display:flex;gap:12px;align-items:center;background:var(--BTN);padding:10px 14px;margin-bottom:6px;flex-wrap:wrap}
+.prow .go{margin-left:auto;background:var(--ACC);color:var(--BG);padding:4px 10px}
+@media(prefers-reduced-motion:no-preference){.pulse{animation:p 1.6s ease-in-out infinite alternate}@keyframes p{to{color:var(--MID)}}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const THEMES={
+"Neon Dark":{BG:"#0f0f1a",CARD:"#16162a",ACC:"#00d4ff",RED:"#ff4466",GRN:"#00ff99",YLW:"#ffaa00",DIM:"#555577",MID:"#7777aa",TEXT:"#ffffff",BTN:"#1e1e3a",HOV:"#2a2a50",TOP:"#0a0a14"},
+"Light":{BG:"#f0f4f8",CARD:"#ffffff",ACC:"#2563eb",RED:"#dc2626",GRN:"#16a34a",YLW:"#d97706",DIM:"#94a3b8",MID:"#64748b",TEXT:"#1e293b",BTN:"#e2e8f0",HOV:"#cbd5e1",TOP:"#1e293b"},
+"Ocean":{BG:"#0a192f",CARD:"#112240",ACC:"#64ffda",RED:"#ff6b9d",GRN:"#64ffda",YLW:"#ffd700",DIM:"#4a6fa5",MID:"#8892b0",TEXT:"#ccd6f6",BTN:"#1d3461",HOV:"#233f75",TOP:"#060e1f"},
+"Sunset":{BG:"#1a0a2e",CARD:"#2d1b4e",ACC:"#ff6b35",RED:"#ff3864",GRN:"#36d399",YLW:"#fbbd23",DIM:"#7c5cbf",MID:"#a78bda",TEXT:"#f4d9ff",BTN:"#3d2a6e",HOV:"#4e3a85",TOP:"#120820"}};
+const WINS=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const NUMPAD={"7":0,"8":1,"9":2,"4":3,"5":4,"6":5,"1":6,"2":7,"3":8};
+const $=s=>document.querySelector(s), app=$("#app");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+// ---------- storage ----------
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let data=store.get("ttt_data",{});
+let prefs=Object.assign({theme:"Neon Dark",sfx:true,vol:50},store.get("ttt_prefs",{}));
+const savePrefs=()=>store.set("ttt_prefs",prefs);
+function pdata(n){return data[n]||(data[n]={wins:0,losses:0,draws:0,history:[]})}
+function record(p1,p2,winner){
+  [p1,p2].forEach(n=>{const d=pdata(n);
+    if(winner==="Draw")d.draws++;else if(winner===n)d.wins++;else d.losses++;
+    d.history.push({vs:n===p1?p2:p1,result:winner===n?"Win":winner==="Draw"?"Draw":"Loss",time:new Date().toLocaleString("en-GB",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})});
+    d.history=d.history.slice(-30)});
+  store.set("ttt_data",data);
+}
+function applyTheme(){const t=THEMES[prefs.theme];for(const k in t)document.documentElement.style.setProperty("--"+k,t[k])}
+applyTheme();
+
+// ---------- sound (Web Audio) ----------
+let actx;
+function beep(f1,f2,dur){
+  if(!prefs.sfx)return;
+  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    const o=actx.createOscillator(),g=actx.createGain();
+    o.frequency.setValueAtTime(f1,actx.currentTime);o.frequency.linearRampToValueAtTime(f2,actx.currentTime+dur);
+    g.gain.value=prefs.vol/100*.25;g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+dur);
+    o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+dur)}catch(e){}
+}
+
+// ---------- state ----------
+const G={p1:"Player 1",p2:"Computer",mode:"computer",diff:"easy",board:Array(9).fill(""),turn:"X",score:{X:0,O:0,Draw:0},hist:[],over:false,busy:false};
+const topBtn=(id,t)=>`<button class="tb" id="${id}">${t}</button>`;
+const on=(id,fn)=>{const e=document.getElementById(id);if(e)e.onclick=fn};
+document.onkeydown=null;
+
+// ---------- splash ----------
+function splash(){
+  document.onkeydown=null;
+  const ic=["X","O","X","O","X","O","X","O","X"].map((c,i)=>`<span style="color:var(--${i%2?"RED":"ACC"})">${c}</span>`).join("");
+  app.innerHTML=`<div class="center" style="min-height:100vh;justify-content:center">
+  <div class="splash-grid">${ic}</div>
+  <h1 class="title">TIC TAC TOE</h1>
+  <div style="color:var(--ACC);letter-spacing:.3em;margin-bottom:6px">BATTLE ARENA</div>
+  <div id="sub" class="dim" style="font-style:italic;margin-bottom:28px;min-height:20px"></div>
+  <button class="big pulse" id="enter">▶ Enter the arena</button>
+  <div class="dim" style="font-size:11px;margin-top:18px">v2.0 · Battle Edition</div></div>`;
+  const lines=["The ultimate showdown awaits...","Who will claim victory? ⚔","Strategy. Wit. Domination. 🎯","Press the button to enter 🔥"];
+  let i=0;const sub=$("#sub");sub.textContent=lines[0];
+  const iv=setInterval(()=>{if(!document.body.contains(sub))return clearInterval(iv);sub.textContent=lines[++i%lines.length]},2000);
+  on("enter",setup);
+}
+
+// ---------- setup ----------
+function setup(){
+  document.onkeydown=null;
+  app.innerHTML=`<div class="top"><h1>⚔ BATTLE ARENA</h1>${topBtn("d","📊 Dashboard")}${topBtn("s","⚙ Settings")}${topBtn("h","🏠 Splash")}</div>
+  <div class="center"><h2 style="font-size:28px;margin:0 0 4px">GAME SETUP</h2><div class="dim" style="margin-bottom:20px">Configure your match</div>
+  <div class="card" style="width:460px">
+   <p class="lbl" style="color:var(--ACC)">Player 1 (X)</p><input id="n1" placeholder="Player 1" maxlength="16" style="margin-bottom:18px">
+   <p class="lbl" style="color:var(--ACC)">Game mode</p>
+   <div class="row" id="modes"><button class="opt on" data-v="computer">🤖 vs Computer</button><button class="opt" data-v="2player">👥 2 Players</button></div>
+   <div id="p2box" hidden><p class="lbl" style="color:var(--RED)">Player 2 (O)</p><input id="n2" placeholder="Player 2" maxlength="16" style="margin-bottom:18px"></div>
+   <div id="dbox"><p class="lbl" style="color:var(--ACC)">Difficulty</p>
+   <div class="row" id="diffs"><button class="opt on" data-v="easy" style="background:var(--GRN)">🟢 Easy</button><button class="opt" data-v="medium">🟡 Medium</button><button class="opt" data-v="hard">🔴 Hard</button></div></div>
+   <div style="text-align:center;margin-top:10px"><button class="big" id="go">⚔ Start battle</button></div></div></div>`;
+  on("d",dashSelect);on("s",settings);on("h",splash);
+  let mode="computer",diff="easy";
+  const col={easy:"--GRN",medium:"--YLW",hard:"--RED"};
+  document.querySelectorAll("#modes .opt").forEach(b=>b.onclick=()=>{
+    mode=b.dataset.v;document.querySelectorAll("#modes .opt").forEach(x=>x.classList.toggle("on",x===b));
+    $("#p2box").hidden=mode!=="2player";$("#dbox").hidden=mode!=="computer"});
+  document.querySelectorAll("#diffs .opt").forEach(b=>b.onclick=()=>{
+    diff=b.dataset.v;document.querySelectorAll("#diffs .opt").forEach(x=>{x.classList.remove("on");x.style.background="";x.style.color=""});
+    b.style.background=`var(${col[diff]})`;b.style.color="var(--BG)"});
+  on("go",()=>{G.p1=$("#n1").value.trim()||"Player 1";G.mode=mode;G.diff=diff;
+    G.p2=mode==="2player"?($("#n2").value.trim()||"Player 2"):"Computer";
+    G.score={X:0,O:0,Draw:0};G.hist=[];newRound(true);game()});
+}
+
+// ---------- settings ----------
+function settings(){
+  document.onkeydown=null;
+  app.innerHTML=`<div class="top">${topBtn("b","← Back")}<h1>⚙ SETTINGS</h1></div>
+  <div class="center"><div class="card" style="width:460px">
+  <p class="lbl" style="color:var(--ACC)">🎨 Theme</p><div class="row">${Object.keys(THEMES).map(n=>`<button class="opt${n===prefs.theme?" on":""}" data-t="${n}">${n}</button>`).join("")}</div>
+  <hr style="border:0;border-top:1px solid var(--DIM);margin:0 0 18px">
+  <p class="lbl" style="color:var(--ACC)">🔊 Sound</p>
+  <label style="display:flex;gap:8px;align-items:center;margin-bottom:12px"><input type="checkbox" id="sfx" style="width:auto" ${prefs.sfx?"checked":""}> Sound effects</label>
+  <label class="lbl mid" for="vol">Volume</label><input type="range" id="vol" min="0" max="100" value="${prefs.vol}" style="padding:0;background:none;margin-bottom:18px">
+  <hr style="border:0;border-top:1px solid var(--DIM);margin:0 0 18px">
+  <p class="lbl" style="color:var(--ACC)">⌨ Keyboard controls</p>
+  <div style="background:var(--BTN);padding:12px 16px;line-height:1.7;font-size:14px">7 8 9 → Top row<br>4 5 6 → Middle row<br>1 2 3 → Bottom row</div></div></div>`;
+  on("b",setup);
+  document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{prefs.theme=b.dataset.t;savePrefs();applyTheme();settings()});
+  $("#sfx").onchange=e=>{prefs.sfx=e.target.checked;savePrefs()};
+  $("#vol").oninput=e=>{prefs.vol=+e.target.value;savePrefs()};
+}
+
+// ---------- dashboard ----------
+function dashSelect(){
+  document.onkeydown=null;
+  const names=Object.keys(data);
+  app.innerHTML=`<div class="top">${topBtn("b","← Back")}<h1>📊 PLAYER DASHBOARD</h1></div>
+  <div class="center"><h2 style="margin:0 0 6px">Select a player to view stats</h2><div class="dim" style="margin-bottom:20px;font-size:13px">Stats are saved in this browser</div>
+  <div class="card" style="width:520px">${names.length?names.map(n=>{const d=data[n],t=d.wins+d.losses+d.draws;
+    return `<div class="prow"><b>👤 ${esc(n)}</b><span class="dim" style="font-size:12px">${t} games · ${t?Math.round(d.wins/t*100):0}% WR</span><button class="go" data-n="${esc(n)}">View →</button></div>`}).join("")
+    :`<p class="dim" style="text-align:center;padding:20px 0">No player data yet.<br>Play some games first! 🎮</p>`}
+  <p class="lbl dim" style="margin-top:16px">Or enter a name:</p><div style="display:flex;gap:8px"><input id="q" placeholder="Player name..."><button class="opt" id="qg" style="background:var(--ACC);color:var(--BG)">Go</button></div></div></div>`;
+  on("b",setup);
+  document.querySelectorAll(".go").forEach(b=>b.onclick=()=>dash(b.dataset.n));
+  on("qg",()=>dash($("#q").value.trim()||"Unknown"));
+}
+function rank(w,t){if(!t)return"🌱 Rookie";if(w>=50)return"👑 Legend";if(w>=25)return"💎 Diamond";if(w>=10)return"🥇 Gold";if(w/t>=.6)return"🥈 Silver";return"🥉 Bronze"}
+function dash(name){
+  const d=pdata(name),t=d.wins+d.losses+d.draws,wr=t?Math.round(d.wins/t*100):0;
+  const R=36,C=2*Math.PI*R;let off=0;
+  const arcs=t?[[d.wins,"--GRN"],[d.draws,"--YLW"],[d.losses,"--RED"]].map(([v,c])=>{const L=v/t*C,s=`<circle cx="45" cy="45" r="${R}" fill="none" stroke="var(${c})" stroke-width="8" stroke-dasharray="${L} ${C-L}" stroke-dashoffset="${-off}" transform="rotate(-90 45 45)"/>`;off+=L;return v?s:""}).join(""):"";
+  const ic={Win:"🏆",Loss:"💀",Draw:"🤝"},cl={Win:"--GRN",Loss:"--RED",Draw:"--YLW"};
+  app.innerHTML=`<div class="top">${topBtn("b","← Back")}<h1>📊 ${esc(name)}'s Dashboard</h1>${topBtn("s","⚙ Settings")}</div>
+  <div class="dash"><div class="card" style="grid-column:1/-1;display:flex;align-items:center;gap:16px;padding:18px 24px">
+   <span style="font-size:36px">👤</span><div style="flex:1"><div style="font-size:22px;font-weight:bold">${esc(name)}</div><div style="color:var(--YLW)">${rank(d.wins,t)}</div><div class="dim" style="font-size:12px">Total games played: ${t}</div></div>
+   <svg width="90" height="90"><circle cx="45" cy="45" r="${R}" fill="none" stroke="var(--BTN)" stroke-width="8"/>${arcs}<text x="45" y="50" text-anchor="middle" fill="var(--TEXT)" font-family="Consolas,monospace" font-weight="bold" font-size="14">${t?wr+"%":"—"}</text></svg></div>
+   <div>${[["🏆 Wins",d.wins,"--GRN"],["💀 Losses",d.losses,"--RED"],["🤝 Draws",d.draws,"--YLW"],["📈 Win rate",wr+"%","--ACC"]].map(([l,v,c])=>`<div class="stat"><span class="mid" style="font-size:12px;font-weight:bold">${l}</span><b style="color:var(${c})">${v}</b></div>`).join("")}</div>
+   <div class="card" style="padding:16px 20px"><div class="dim" style="font-weight:bold;font-size:12px;margin-bottom:10px">RECENT MATCHES</div>
+   ${d.history.length?d.history.slice(-12).reverse().map(h=>`<div class="prow" style="padding:6px 10px;font-size:12px"><b style="color:var(${cl[h.result]});width:80px">${ic[h.result]} ${h.result}</b><span>vs ${esc(h.vs)}</span><span class="dim" style="margin-left:auto">${h.time}</span></div>`).join(""):`<div class="dim">No matches yet</div>`}</div></div>`;
+  on("b",dashSelect);on("s",settings);
+}
+
+// ---------- game ----------
+const p2short=()=>G.mode==="computer"?"CPU":G.p2.slice(0,7);
+function game(){
+  const dcol={easy:"--GRN",medium:"--YLW",hard:"--RED"}[G.diff];
+  app.innerHTML=`<div class="top">${topBtn("b","← Back")}<h1>⚔ BATTLE ARENA${G.mode==="computer"?` <span style="background:var(${dcol});color:var(--BG);font-size:10px;padding:2px 8px;margin-left:8px">${G.diff.toUpperCase()}</span>`:""}</h1>
+   <span class="dim" style="font-size:12px">${esc(G.p1)} ⚔ ${esc(G.p2)}</span>${topBtn("d","📊 Dashboard")}${topBtn("s","⚙ Settings")}${topBtn("n","🔄 New game")}</div>
+  <div class="game"><div><div id="status"></div><div class="board">${Array.from({length:9},(_,i)=>`<button class="cell" data-i="${i}" aria-label="Cell ${i+1}"></button>`).join("")}</div>
+   <div class="dim" style="text-align:center;font-size:11px;margin-top:14px">⌨ Numpad: 7 8 9 / 4 5 6 / 1 2 3</div></div>
+  <div class="side"><h3 style="margin-top:0">SCOREBOARD</h3><div class="scores">
+   <div class="sbox">${esc(G.p1.slice(0,7))}<b id="sx" style="color:var(--ACC)">0</b></div><div class="sbox">DRAW<b id="sd" style="color:var(--YLW)">0</b></div><div class="sbox">${esc(p2short())}<b id="so" style="color:var(--RED)">0</b></div></div>
+   <h3>WIN RATE</h3><div id="wr"></div><div id="wrl" style="font-size:11px;display:flex;gap:8px;flex-wrap:wrap;margin-top:4px"></div>
+   <hr style="border:0;border-top:1px solid var(--MID);margin:14px 0 0"><h3>MATCH HISTORY</h3><div id="hist"></div>
+   <hr style="border:0;border-top:1px solid var(--MID);margin:10px 0"><div class="scores" id="stats"></div></div></div>`;
+  on("b",setup);on("d",dashSelect);on("s",settings);on("n",()=>{newRound();paint()});
+  document.querySelectorAll(".cell").forEach(b=>b.onclick=()=>click(+b.dataset.i));
+  document.onkeydown=e=>{if(e.key in NUMPAD)click(NUMPAD[e.key])};
+  paint();
+}
+function newRound(full){G.board=Array(9).fill("");G.turn="X";G.over=false;G.busy=false;G.win=null}
+function turnName(t){return t==="X"?G.p1:G.p2}
+function paint(){
+  document.querySelectorAll(".cell").forEach((b,i)=>{const v=G.board[i];
+    b.textContent=v;b.disabled=!!v||G.over;
+    b.style.color=v==="X"?"var(--ACC)":v==="O"?"var(--RED)":"";
+    b.style.background=G.win&&G.win.includes(i)?"var(--GRN)":"";
+    if(G.win&&G.win.includes(i))b.style.color="var(--BG)"});
+  const st=$("#status");
+  if(!G.over){st.style.color=G.turn==="X"?"var(--ACC)":"var(--RED)";
+    st.textContent=G.busy?"🤖 Computer thinking...":`${turnName(G.turn)}'s turn (${G.turn})`}
+  $("#sx").textContent=G.score.X;$("#so").textContent=G.score.O;$("#sd").textContent=G.score.Draw;
+  paintSide();
+}
+function paintSide(){
+  const s=G.score,t=s.X+s.O+s.Draw,wr=$("#wr"),wl=$("#wrl");
+  if(!t){wr.innerHTML="";wl.innerHTML=`<span class="dim">No games yet</span>`}
+  else{const p=[Math.round(s.X/t*100),Math.round(s.Draw/t*100)];p.push(100-p[0]-p[1]);
+    wr.innerHTML=[["--ACC",s.X],["--YLW",s.Draw],["--RED",s.O]].map(([c,v])=>`<div style="width:${v/t*100}%;background:var(${c})"></div>`).join("");
+    wl.innerHTML=`<span style="color:var(--ACC)">● ${esc(G.p1.slice(0,8))}: ${p[0]}%</span><span style="color:var(--YLW)">● Draw: ${p[1]}%</span><span style="color:var(--RED)">● ${esc(p2short())}: ${p[2]}%</span>`}
+  $("#hist").innerHTML=G.hist.length?G.hist.slice().reverse().map((h,i)=>{
+    const w=h.winner,c=w==="Draw"?"--YLW":w===G.p1?"--GRN":"--RED",ic=w==="Draw"?"🤝":w===G.p1?"🏆":G.mode==="computer"?"💻":"🎮";
+    return `<div class="hrow"><span class="dim">#${G.hist.length-i}</span><b style="color:var(${c})">${ic} ${esc(w)}</b><span class="dim">${h.time}</span></div>`}).join(""):`<div class="dim" style="font-size:12px">No matches yet...</div>`;
+  let streak="—";
+  if(G.hist.length){const last=G.hist[G.hist.length-1].winner;let n=0;for(let i=G.hist.length-1;i>=0&&G.hist[i].winner===last;i--)n++;
+    streak=last==="Draw"?`🤝 ×${n}`:`🔥 ${(last===G.p1?G.p1:p2short()).slice(0,5)} ×${n}`}
+  $("#stats").innerHTML=[["GAMES",t],["STREAK",streak]].map(([l,v])=>`<div class="sbox" style="color:var(--DIM)">${l}<b style="font-size:15px;color:var(--TEXT);margin-top:4px">${esc(v)}</b></div>`).join("");
+}
+function click(i){
+  if(!document.querySelector(".cell")||G.over||G.busy||G.board[i])return;
+  beep(520,420,.08);move(i,G.turn);
+}
+function winner(b,p){return WINS.find(c=>c.every(i=>b[i]===p))||null}
+function move(i,p){
+  G.board[i]=p;
+  const combo=winner(G.board,p);
+  const finish=(w)=>{G.over=true;G.hist.push({winner:w,time:new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})});
+    if(G.hist.length>10)G.hist.shift();
+    record(G.p1,G.p2,w)};
+  if(combo){
+    const w=turnName(p);G.score[p]++;G.win=combo;finish(w);paint();
+    $("#status").style.color=`var(--${p==="X"?"ACC":"RED"})`;$("#status").textContent=`🏆 ${w} wins!`;
+    beep(440,880,.5);
+    return}
+  if(!G.board.includes("")){G.score.Draw++;finish("Draw");paint();$("#status").style.color="var(--YLW)";$("#status").textContent="🤝 It's a draw!";return}
+  G.turn=p==="X"?"O":"X";
+  if(G.mode==="computer"&&G.turn==="O"){G.busy=true;paint();setTimeout(()=>{G.busy=false;if(G.over||!$(".cell"))return;computer()},500)}
+  else paint();
+}
+
+// ---------- AI ----------
+const empty=b=>b.map((v,i)=>v?-1:i).filter(i=>i>=0);
+function minimax(b,max,d,a,be){
+  if(winner(b,"O"))return 10-d;if(winner(b,"X"))return d-10;if(!b.includes(""))return 0;
+  let best=max?-100:100;
+  for(const i of empty(b)){
+    b[i]=max?"O":"X";const v=minimax(b,!max,d+1,a,be);b[i]="";
+    if(max){best=Math.max(best,v);a=Math.max(a,best)}else{best=Math.min(best,v);be=Math.min(be,best)}
+    if(be<=a)break}
+  return best;
+}
+function computer(){
+  const b=G.board.slice(),e=empty(b);let m;
+  if(G.diff==="easy")m=e[Math.floor(Math.random()*e.length)];
+  else if(G.diff==="medium"){
+    m=e.find(i=>{b[i]="O";const w=winner(b,"O");b[i]="";return w})??e.find(i=>{b[i]="X";const w=winner(b,"X");b[i]="";return w})??e[Math.floor(Math.random()*e.length)]}
+  else{let bv=-100;for(const i of e){b[i]="O";const v=minimax(b,false,0,-100,100);b[i]="";if(v>bv){bv=v;m=i}}}
+  beep(380,300,.08);move(m,"O");
+}
+
+splash();
+</script>
+</body>
+</html>
